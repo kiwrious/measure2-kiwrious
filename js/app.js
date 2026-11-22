@@ -21,6 +21,8 @@ import {
   snapshotSeries,
   isInitialized,
   setChartType,
+  loadFile,
+  setFileCursor,
 } from './chart.js';
 import { modesFor, findMode } from './chart-modes/registry.js';
 import {
@@ -37,14 +39,6 @@ import {
 } from './recordings.js';
 
 /* ----- State ------------------------------------------------ */
-const VIEW_MODE_STORAGE_KEY = 'kw-measure-view-mode';
-function loadViewMode() {
-  try {
-    const v = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
-    return v === 'classic' ? 'classic' : 'modern';
-  } catch { return 'modern'; }
-}
-
 const state = {
   isConnected: false,
   isRecording: false,
@@ -57,8 +51,23 @@ const state = {
   chartIntervalId: null,
   chartType: 'line',
   firmwareCollapseTimer: null,
-  viewMode: loadViewMode(),
+  // Graph source: 'live' (sensor) or 'file' (an opened recording).
+  graphMode: 'live',
+  // Opened recording + playback: { rec, cursor, playing, speed, timer, values }
+  file: null,
 };
+
+const PLAY_SPEEDS = [1, 4, 10, 60, 600];
+
+/* What the left pane is showing — the opened file in File mode,
+   otherwise the connected sensor. */
+function inFileView() { return state.graphMode === 'file' && !!state.file; }
+function hasView() { return inFileView() || state.isConnected; }
+function viewSensorType() {
+  if (inFileView()) return state.file.rec.sensorType;
+  return state.isConnected ? state.sensorType : SENSOR_TYPE.UNKNOWN;
+}
+function viewValues() { return inFileView() ? state.file.values : state.latestValues; }
 
 const FIRMWARE_AUTO_COLLAPSE_MS = 10_000;
 
@@ -86,8 +95,6 @@ const els = {
   chartToolbarOptions: $('#chart-toolbar-options'),
   chartToolbarToggle: $('#chart-toolbar-toggle'),
   chartToolbarActiveIcon: $('#chart-toolbar-active-icon'),
-  viewToggle: $('#view-toggle'),
-  viewToggleBtns: document.querySelectorAll('#view-toggle .view-toggle__btn'),
   recordingsList: $('#recordings-list'),
   recordingsEmpty: $('#recordings-empty'),
   recordingsNote: $('#recordings-note'),
@@ -105,6 +112,15 @@ const els = {
   firmwareCollapseBtn: $('#firmware-collapse-btn'),
   sensorAnim: $('#sensor-anim'),
   appVersion: $('#app-version'),
+  graphMode: $('#graph-mode'),
+  graphModeBtns: document.querySelectorAll('#graph-mode .view-toggle__btn'),
+  filePlayer: $('#file-player'),
+  fpPlay: $('#fp-play'),
+  fpName: $('#fp-name'),
+  fpMeta: $('#fp-meta'),
+  fpScrub: $('#fp-scrub'),
+  fpTime: $('#fp-time'),
+  fpSpeed: $('#fp-speed'),
 };
 
 /* ----- Wire SDK callbacks ---------------------------------- */
@@ -116,6 +132,7 @@ function setupSdk() {
 
 function handleConnectionChange(connected) {
   state.isConnected = connected;
+  if (connected && inFileView()) setGraphMode('live');
   if (!connected) {
     // Auto-save in-progress recording
     if (state.isRecording) {
@@ -150,6 +167,7 @@ function handleSensorData(reading) {
   if (newSensorType) {
     onSensorTypeChange();
   }
+  if (inFileView()) return;   // the left pane is showing a file
   renderSensorValueArea();
   updateSensorAnim();
   updateInsightsHighlight();
@@ -190,7 +208,12 @@ function onSensorTypeChange() {
   const rates = SAMPLE_RATE_BY_SENSOR[state.sensorType] ?? { '1 sample / second': 1 };
   state.sampleRate = DEFAULT_SAMPLE_RATE[state.sensorType] ?? 1;
   populateRateMenu(rates);
+  if (inFileView()) { syncUi(); return; }   // mounted when switching back to Live
+  mountLiveChart();
+  syncUi();
+}
 
+function mountLiveChart() {
   initChart(els.chartHost, state.sensorType, state.sampleRate, state.chartType);
   startChartInterval();
   // Insights bands depend on which sensor is connected — rebuild now.
@@ -236,7 +259,7 @@ function startChartInterval() {
   if (state.chartIntervalId) clearInterval(state.chartIntervalId);
   const ms = Math.max(50, 1000 / state.sampleRate);
   state.chartIntervalId = setInterval(() => {
-    if (!state.isConnected || !state.isReady) return;
+    if (!state.isConnected || !state.isReady || inFileView()) return;
     pushValues(state.latestValues);
   }, ms);
 }
@@ -246,12 +269,14 @@ function syncUi() {
   // Inside the left pane, swap the welcome message and the live sensor view.
   // The main grid (.connected) stays mounted so the side panel — recordings,
   // ranges, links — is always reachable, even before any sensor is plugged in.
-  els.welcome.style.display = state.isConnected ? 'none' : '';
-  els.sensorValueArea.style.display = state.isConnected ? '' : 'none';
-  els.chartContainer.style.display = state.isConnected ? '' : 'none';
+  const showing = hasView();
+  els.welcome.style.display = showing ? 'none' : '';
+  els.sensorValueArea.style.display = showing ? '' : 'none';
+  els.chartContainer.style.display = showing ? '' : 'none';
+  els.filePlayer.style.display = inFileView() ? '' : 'none';
   // Chart-mode toolbar (now in the topbar) follows the chart's visibility
-  els.chartToolbar.style.display = state.isConnected ? 'inline-flex' : 'none';
-  syncViewToggle();
+  els.chartToolbar.style.display = showing ? 'inline-flex' : 'none';
+  syncGraphModeToggle();
   // Disconnects (or sensor swap) need the particle layer to keep up too.
   updateSensorAnim();
 
@@ -269,8 +294,8 @@ function syncUi() {
     closeMenu(els.statusMenu, els.statusBtn);
   }
 
-  // Record + rate split button — only when connected
-  els.recordGroup.style.display = state.isConnected ? 'inline-flex' : 'none';
+  // Record + rate split button — only when connected and showing Live
+  els.recordGroup.style.display = state.isConnected && !inFileView() ? 'inline-flex' : 'none';
 
   // Record button enable/disable + icon (rebuild innerHTML so the rate
   // chip stays alongside the label)
@@ -293,27 +318,8 @@ function syncUi() {
 }
 
 function renderSensorValueArea() {
-  if (!state.isConnected) return;
-  els.sensorValueArea.innerHTML = renderSensor(state.sensorType, state.latestValues, state.viewMode);
-}
-
-function syncViewToggle() {
-  if (!els.viewToggle) return;
-  els.viewToggle.style.display = state.isConnected ? 'inline-flex' : 'none';
-  els.viewToggleBtns.forEach((btn) => {
-    const active = btn.dataset.mode === state.viewMode;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-}
-
-function setViewMode(mode) {
-  const next = mode === 'classic' ? 'classic' : 'modern';
-  if (next === state.viewMode) return;
-  state.viewMode = next;
-  try { localStorage.setItem(VIEW_MODE_STORAGE_KEY, next); } catch { /* ignore */ }
-  syncViewToggle();
-  if (state.isConnected) renderSensorValueArea();
+  if (!hasView()) return;
+  els.sensorValueArea.innerHTML = renderSensor(viewSensorType(), viewValues());
 }
 
 /* Sensor-aware particle backdrop
@@ -409,11 +415,9 @@ function updateSensorAnim() {
     type = forcedType.toUpperCase();
     intensity = Number.isFinite(forcedIntensity) ? forcedIntensity : 2;
   } else {
-    type = state.isConnected && state.sensorType !== SENSOR_TYPE.UNKNOWN
-      ? state.sensorType : '';
-    intensity = state.isConnected
-      ? intensityFor(state.sensorType, state.latestValues)
-      : 0;
+    const vt = viewSensorType();
+    type = vt !== SENSOR_TYPE.UNKNOWN ? vt : '';
+    intensity = type ? intensityFor(vt, viewValues()) : 0;
   }
 
   // Skip regenerating particles when nothing material has changed.
@@ -487,7 +491,7 @@ function toggleMenu(menu, trigger) {
 
 /* Record / stop --------------------------------------------- */
 function startRecording() {
-  if (state.isRecording) return;
+  if (state.isRecording || inFileView()) return;
   state.isRecording = true;
   state.recordingStartedAt = Date.now();
   resetBuffer();
@@ -517,6 +521,166 @@ function stopRecording() {
     activateTab('recordings');
     setSidePanelCollapsed(false);
   }
+}
+
+/* File mode — open a saved recording in the left pane ------- */
+const OBJECT_VALUE_LABELS = new Set(['Con', 'Voc', 'HeartRate']);
+
+/* Build SDK-shaped decodedValues for sample `i`, so the sensor views,
+   insights and particles render a file exactly like live data. */
+function fileValuesAt(rec, i) {
+  return rec.series.map((s) => {
+    const y = s.data[i]?.y;
+    if (OBJECT_VALUE_LABELS.has(s.name)) {
+      return { label: s.name, type: 'object', value: { status: 'READY', value: y, dataReadyPercentage: 100 } };
+    }
+    return { label: s.name, value: y };
+  });
+}
+
+function sampleCount(rec) { return rec.series[0]?.data.length ?? 0; }
+
+/* Default speed: real time for short clips, otherwise fast enough that
+   playback takes about a minute. */
+function defaultSpeed(rec) {
+  const seconds = rec.durationS || sampleCount(rec) / rec.sampleRate;
+  return PLAY_SPEEDS.find((sp) => seconds / sp <= 90) ?? PLAY_SPEEDS[PLAY_SPEEDS.length - 1];
+}
+
+function openFile(rec) {
+  if (!sampleCount(rec)) return;
+  if (state.isRecording) {
+    alert('Stop the current recording before opening a file.');
+    return;
+  }
+  stopPlaybackTimer();
+  state.file = {
+    rec,
+    cursor: sampleCount(rec) - 1,
+    playing: false,
+    speed: defaultSpeed(rec),
+    timer: null,
+    values: [],
+  };
+  setGraphMode('file', true);
+  rerenderRecordings();
+}
+
+function closeFile() {
+  stopPlaybackTimer();
+  state.file = null;
+  setGraphMode('live', true);
+}
+
+function setGraphMode(mode, force = false) {
+  const next = mode === 'file' && state.file ? 'file' : 'live';
+  if (next === state.graphMode && !force) return;
+  if (next === 'file' && state.isRecording) {
+    alert('Stop the current recording before opening a file.');
+    return;
+  }
+  state.graphMode = next;
+  if (next === 'file') {
+    loadFile(els.chartHost, state.file.rec, state.chartType);
+    setCursor(state.file.cursor);
+  } else {
+    pausePlayback();
+    if (state.isConnected && state.sensorType !== SENSOR_TYPE.UNKNOWN) {
+      mountLiveChart();
+    }
+  }
+  rebuildChartToolbar();
+  renderInsights();
+  syncUi();
+  renderSensorValueArea();
+  updateSensorAnim();
+  syncPlayer();
+  document.querySelectorAll('#recordings-list .card').forEach((c) => {
+    c.classList.toggle('is-open', inFileView() && Number(c.dataset.id) === state.file.rec.id);
+  });
+}
+
+function syncGraphModeToggle() {
+  els.graphMode.style.display = state.file ? 'inline-flex' : 'none';
+  els.graphModeBtns.forEach((btn) => {
+    const active = btn.dataset.graph === state.graphMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function setCursor(i) {
+  const f = state.file;
+  if (!f) return;
+  f.cursor = Math.max(0, Math.min(sampleCount(f.rec) - 1, i));
+  f.values = fileValuesAt(f.rec, f.cursor);
+  if (!inFileView()) return;
+  setFileCursor(f.cursor);
+  renderSensorValueArea();
+  updateSensorAnim();
+  updateInsightsHighlight();
+  syncPlayer();
+}
+
+function startPlayback() {
+  const f = state.file;
+  if (!f) return;
+  if (f.cursor >= sampleCount(f.rec) - 1) setCursor(0);   // replay from the start
+  f.playing = true;
+  // Advance in real recording time × speed; tick at most ~20×/s.
+  const samplesPerSec = f.rec.sampleRate * f.speed;
+  const tickMs = Math.max(50, 1000 / samplesPerSec);
+  const step = Math.max(1, Math.round(samplesPerSec * tickMs / 1000));
+  f.timer = setInterval(() => {
+    const last = sampleCount(f.rec) - 1;
+    setCursor(Math.min(last, f.cursor + step));
+    if (f.cursor >= last) pausePlayback();
+  }, tickMs);
+  syncPlayer();
+}
+
+function stopPlaybackTimer() {
+  if (state.file?.timer) {
+    clearInterval(state.file.timer);
+    state.file.timer = null;
+  }
+}
+
+function pausePlayback() {
+  if (!state.file) return;
+  stopPlaybackTimer();
+  state.file.playing = false;
+  syncPlayer();
+}
+
+function formatElapsed(s) {
+  const t = Math.max(0, Math.round(s));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+const PLAY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="1" fill="currentColor"/></svg>';
+
+function syncPlayer() {
+  const f = state.file;
+  if (!f) return;
+  const { rec } = f;
+  const n = sampleCount(rec);
+  els.fpPlay.innerHTML = f.playing ? PAUSE_ICON : PLAY_ICON;
+  els.fpPlay.setAttribute('aria-label', f.playing ? 'Pause' : 'Play recording');
+  els.fpName.textContent = rec.name;
+  const d = new Date(rec.startedAt);
+  els.fpMeta.textContent = `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, `
+    + `${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${formatHz(rec.sampleRate)}`;
+  els.fpScrub.max = String(Math.max(0, n - 1));
+  els.fpScrub.value = String(f.cursor);
+  const x = rec.series[0]?.data[f.cursor]?.x ?? 0;
+  const total = rec.series[0]?.data[n - 1]?.x ?? rec.durationS;
+  els.fpTime.textContent = `${formatElapsed(x)} / ${formatElapsed(total)}`;
+  els.fpSpeed.textContent = `${f.speed}×`;
 }
 
 /* Ranges tab content ---------------------------------------- */
@@ -628,9 +792,8 @@ function formatBandRange(band) {
 
 function renderInsights() {
   if (!els.insightsContent) return;
-  const labels = state.isConnected && state.sensorType !== SENSOR_TYPE.UNKNOWN
-    ? (SERIES_ORDER[state.sensorType] ?? [])
-    : [];
+  const vt = viewSensorType();
+  const labels = vt !== SENSOR_TYPE.UNKNOWN ? (SERIES_ORDER[vt] ?? []) : [];
   if (!labels.length) {
     els.insightsContent.innerHTML = `
       <p class="insight-empty">Connect a sensor to see live insights for its measurements.</p>`;
@@ -664,12 +827,12 @@ function renderInsights() {
 
 function updateInsightsHighlight() {
   if (!els.insightsContent) return;
-  if (!state.isConnected) return;
-  const labels = SERIES_ORDER[state.sensorType] ?? [];
+  if (!hasView()) return;
+  const labels = SERIES_ORDER[viewSensorType()] ?? [];
   for (const label of labels) {
     const group = els.insightsContent.querySelector(`[data-label="${cssEscape(label)}"]`);
     if (!group) continue;
-    const v = valueForLabel(state.latestValues, label);
+    const v = valueForLabel(viewValues(), label);
     const cfg = AXIS_CONFIG[label] ?? {};
     const valueEl = group.querySelector('[data-current]');
     if (valueEl) {
@@ -715,10 +878,16 @@ function rerenderRecordings() {
     const card = cardElement(rec, {
       onRename: (r, newName) => { renameRec(r.id, newName); rerenderRecordings(); },
       onExport: (r) => exportRecording(r),
-      onDelete: (r) => { deleteRecording(r.id); rerenderRecordings(); },
+      onDelete: (r) => {
+        if (state.file?.rec.id === r.id) closeFile();
+        deleteRecording(r.id);
+        rerenderRecordings();
+      },
+      onOpen: (r) => openFile(r),
     });
+    if (state.file?.rec.id === rec.id) card.classList.add('is-open');
     // First card stays fully expanded; older recordings collapse to mini.
-    if (idx > 0) card.classList.add('is-mini');
+    if (idx > 0 && state.file?.rec.id !== rec.id) card.classList.add('is-mini');
     els.recordingsList.appendChild(card);
   });
   syncRecordingsActions();
@@ -794,6 +963,24 @@ function wireUi() {
 
   els.importBtn.addEventListener('click', () => els.importFile.click());
 
+  // Live / File graph source
+  els.graphModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setGraphMode(btn.dataset.graph));
+  });
+  // File playback controls
+  els.fpPlay.addEventListener('click', () => (state.file?.playing ? pausePlayback() : startPlayback()));
+  els.fpScrub.addEventListener('input', () => {
+    pausePlayback();
+    setCursor(Number(els.fpScrub.value));
+  });
+  els.fpSpeed.addEventListener('click', () => {
+    if (!state.file) return;
+    const i = PLAY_SPEEDS.indexOf(state.file.speed);
+    state.file.speed = PLAY_SPEEDS[(i + 1) % PLAY_SPEEDS.length];
+    if (state.file.playing) { pausePlayback(); startPlayback(); }
+    syncPlayer();
+  });
+
   // Demos: fetch the sample recordings seeded on cdn.kiwrious.com and keep
   // them in browser storage (skips any already imported).
   els.demoBtn.addEventListener('click', async () => {
@@ -860,15 +1047,6 @@ function wireUi() {
     }
   });
 
-  // Sensor display style toggle (Classic ↔ Modern)
-  if (els.viewToggle) {
-    els.viewToggle.addEventListener('click', (e) => {
-      const btn = e.target.closest('.view-toggle__btn');
-      if (!btn) return;
-      setViewMode(btn.dataset.mode);
-    });
-  }
-
   // Chart-toolbar — toggle expanded state
   els.chartToolbarToggle.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -901,7 +1079,7 @@ function wireUi() {
 /* Build the chart-toolbar option list for the connected sensor.
    Falls back to empty list when no sensor is connected. */
 function rebuildChartToolbar() {
-  const modes = state.isConnected ? modesFor(state.sensorType) : [];
+  const modes = hasView() ? modesFor(viewSensorType()) : [];
   els.chartToolbarOptions.innerHTML = modes.map((m) => `
     <button class="chart-type-btn ${m.id === state.chartType ? 'is-active' : ''}"
             data-type="${escapeHtml(m.id)}"

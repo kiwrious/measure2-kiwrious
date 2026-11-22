@@ -379,11 +379,12 @@ export function cardElement(rec, callbacks) {
     e.stopPropagation();
     el.classList.toggle('is-mini');
   });
+  // Clicking the card body opens the recording in File mode (and expands
+  // a mini card). Buttons, links and the rename target keep their own job.
   el.addEventListener('click', (e) => {
-    if (!el.classList.contains('is-mini')) return;
-    // Don't hijack clicks meant for buttons / links / the rename target.
     if (e.target.closest('[data-act], button, a, input')) return;
     el.classList.remove('is-mini');
+    callbacks.onOpen?.(rec);
   });
 
   el.querySelector('[data-act="rename"]').addEventListener('click', () => beginRename(el, rec, callbacks));

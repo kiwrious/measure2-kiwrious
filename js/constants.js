@@ -27,14 +27,14 @@ export const LABEL = {
 };
 
 export const SENSOR_COLORS = {
-  Uv:  '#FFFFFF',
+  Uv:  '#DCE1E5',
   Lux: '#BEAAFF',
   Hum: '#80C3FF',
   Temp: '#FDDCCD',
   Con: '#FCD666',
   Voc: '#72E4AB',
   HeartRate: '#FFCBE1',
-  AmbientTemp: '#FFFFFF',
+  AmbientTemp: '#DCE1E5',
   InfraredTemp: '#FABBCC',
 };
 
@@ -56,14 +56,14 @@ export const SERIES_ORDER = {
    docs-kiwrious-com). Log-scale axes (Lux, Con) opt out of clustering but
    still display their documented range in the Ranges tab. */
 export const AXIS_CONFIG = {
-  Uv:  { title: 'UV Radiation (UV Index)',         color: '#FFFFFF', log: false, decimals: 1, step: 1,   hardFloor: 0,   hardCeiling: 12 },
+  Uv:  { title: 'UV Radiation (UV Index)',         color: '#DCE1E5', log: false, decimals: 1, step: 1,   hardFloor: 0,   hardCeiling: 12 },
   Lux: { title: 'Illuminance (lux)',               color: '#BEAAFF', log: true,  decimals: 0,             hardFloor: 0,   hardCeiling: 100000 },
   Hum: { title: 'Humidity (%)',                    color: '#80C3FF', log: false, decimals: 1, step: 10,  hardFloor: 0,   hardCeiling: 100, axisGroup: 'humidity' },
   Temp: { title: 'Temperature (°C)',               color: '#FDDCCD', log: false, decimals: 1, step: 10,  hardFloor: -40, hardCeiling: 85, axisGroup: 'temperature' },
   Con: { title: 'Conductivity (µS/cm)',            color: '#FCD666', log: true,  decimals: 1,             hardFloor: 0,   hardCeiling: 200000 },
   Voc: { title: 'VOC (ppb)',                       color: '#72E4AB', log: false, decimals: 0, step: 100, hardFloor: 0 },
   HeartRate: { title: 'Heart Rate (bpm)',          color: '#FFCBE1', log: false, decimals: 0, step: 20,  hardFloor: 30,  hardCeiling: 220 },
-  AmbientTemp:  { title: 'Ambient Temperature (°C)',  color: '#FFFFFF', log: false, decimals: 1, step: 10, hardFloor: -40, hardCeiling: 85, axisGroup: 'temperature' },
+  AmbientTemp:  { title: 'Ambient Temperature (°C)',  color: '#DCE1E5', log: false, decimals: 1, step: 10, hardFloor: -40, hardCeiling: 85, axisGroup: 'temperature' },
   InfraredTemp: { title: 'Infrared Temperature (°C)', color: '#FABBCC', log: false, decimals: 1, step: 10, hardFloor: -40, hardCeiling: 85, axisGroup: 'temperature' },
 };
 

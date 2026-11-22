@@ -4,6 +4,9 @@
 
 .card {
   background: rgba(255, 255, 255, 0.06);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
   border-radius: 10px;
   padding: 14px 16px;
   margin-bottom: 12px;
@@ -31,7 +34,7 @@
   align-items: center; justify-content: center;
   transition: transform 0.2s ease, color 0.15s, background 0.15s;
 }
-.card__toggle:hover { color: white; background: rgba(255,255,255,0.08); }
+.card__toggle:hover { color: var(--kw-ink); background: rgba(255,255,255,0.08); }
 /* Expanded → chevron points down; collapsed (is-mini) → points right. */
 .card:not(.is-mini) .card__toggle { transform: rotate(90deg); }
 .card__title {
@@ -43,7 +46,7 @@
   max-width: 100%;
   font-weight: 500;
   font-size: 14px;
-  color: white;
+  color: var(--kw-ink);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -54,10 +57,10 @@
 
 .card__rename-input {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 5px;
   padding: 4px 8px;
-  color: white;
+  color: var(--kw-ink);
   font-family: inherit;
   font-size: 14px;
   flex: 1;
@@ -94,9 +97,9 @@
   padding: 4px 0;
   align-items: center;
 }
-.card__row strong { color: white; font-weight: 500; }
+.card__row strong { color: var(--kw-ink); font-weight: 500; }
 .card__stat { color: var(--kw-text-muted); }
-.card__stat-val { color: white; font-weight: 500; }
+.card__stat-val { color: var(--kw-ink); font-weight: 500; }
 
 .card__actions {
   display: flex;
@@ -105,19 +108,19 @@
   margin-top: 12px;
 }
 .card__btn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  color: white;
+  border: none;
+  background: var(--kw-surface);
+  color: var(--kw-text);
   padding: 4px 12px;
   border-radius: 5px;
   font-size: 12px;
   cursor: pointer;
   font-family: inherit;
 }
-.card__btn:hover { background: rgba(255, 255, 255, 0.1); }
-.card__btn:active { background: rgba(255, 255, 255, 0.2); }
-.card__btn--danger { border-color: rgba(255, 100, 100, 0.5); color: #ff8080; }
-.card__btn--danger:hover { background: rgba(255, 100, 100, 0.1); }
+.card__btn:hover { background: var(--kw-surface-hover); color: var(--kw-ink); }
+.card__btn:active { background: rgba(255, 255, 255, 0.12); }
+.card__btn--danger { color: #D98A8A; }
+.card__btn--danger:hover { background: rgba(217, 138, 138, 0.12); color: #E6A0A0; }
 
 .card__btn--icon {
   width: 28px;
@@ -144,3 +147,7 @@
 .card.is-mini .card__meta { margin-bottom: 0; }
 .card.is-mini .card__rows { display: none; }
 .card.is-mini .card__actions { display: none; }
+
+/* Clicking a card opens it in File mode; the open one is outlined. */
+.card:hover { background: rgba(255, 255, 255, 0.09); }
+.card.is-open { border-color: rgba(248, 87, 8, 0.4); background: rgba(255, 255, 255, 0.08); }

@@ -20,7 +20,7 @@
   justify-content: center;
   gap: 16px;
   text-align: center;
-  color: white;
+  color: var(--kw-ink);
 }
 .hr-state__title {
   font-size: 22px;
@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  color: white;
+  color: var(--kw-ink);
 }
 .voc-overlay__title {
   font-size: 24px;

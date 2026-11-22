@@ -71,6 +71,13 @@
         <div class="topbar__sub">Live readings · charting · CSV export</div>
       </div>
     </div>
+    <!-- Graph source — Live (sensor) or File (an opened recording).
+         Appears once a recording has been opened from the side panel. -->
+    <div id="graph-mode" class="view-toggle graph-mode" style="display:none" role="group" aria-label="Graph source">
+      <button class="view-toggle__btn" type="button" data-graph="live" aria-pressed="false">Live</button>
+      <button class="view-toggle__btn" type="button" data-graph="file" aria-pressed="false">File</button>
+    </div>
+
     <!-- Firmware notice — sits right next to the brand -->
     <div id="firmware-banner" class="firmware-banner" style="display:none">
       <span class="firmware-banner__icon" aria-hidden="true">⚠</span>
@@ -84,14 +91,6 @@
     </div>
 
     <div class="topbar__spacer"></div>
-
-    <!-- Sensor display style — switches the live readout between the
-         classic Vue-style sensor pebbles and the modern flat icons.
-         Hidden until a sensor is connected (matches chart toolbar). -->
-    <div id="view-toggle" class="view-toggle" style="display:none" role="group" aria-label="Sensor display style">
-      <button id="view-toggle-classic" class="view-toggle__btn" type="button" data-mode="classic" aria-pressed="false">Classic</button>
-      <button id="view-toggle-modern" class="view-toggle__btn is-active" type="button" data-mode="modern" aria-pressed="true">Modern</button>
-    </div>
 
     <!-- Chart mode toolbar — sits right before the record button.
          The options strip expands horizontally to the LEFT of the toggle
@@ -157,6 +156,18 @@
 
       <div id="chart-container" class="chart-wrap" style="display:none">
         <div id="chart" class="chart-host"></div>
+      </div>
+
+      <!-- File playback — shown in File mode just below the graph. -->
+      <div id="file-player" class="file-player" style="display:none">
+        <button id="fp-play" class="file-player__play" type="button" aria-label="Play recording"></button>
+        <div class="file-player__info">
+          <div id="fp-name" class="file-player__name"></div>
+          <div id="fp-meta" class="file-player__meta"></div>
+        </div>
+        <input id="fp-scrub" class="file-player__scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Playback position" />
+        <span id="fp-time" class="file-player__time">0:00 / 0:00</span>
+        <button id="fp-speed" class="file-player__speed" type="button" title="Playback speed">1×</button>
       </div>
     </div>
 

@@ -23,12 +23,44 @@ let currentSampleRate = 1;
 let currentChartType = 'line';
 let currentRanges = {}; // { label: { min, max } }
 let latestValues = null;
+// File mode: the chart shows a saved recording instead of live data.
+// `fileSeries` holds the full recording; `series` is the slice up to the
+// playback cursor, so modes draw it exactly as they would live data.
+let fileMode = false;
+let fileSeries = null;
+let fileXMax = null;
 
 /* ----- cluster-band tracking ------------------------------- */
 
+/* Log axes snap to whole decades (1, 10, 100 …), at least one decade
+   wide. Without an explicit range ApexCharts derives the log scale from
+   the data, and a flat signal (e.g. a steady 10 lux) collapses it to
+   zero width — it then draws hundreds of ticks and grid lines, which
+   show up as a stray bar of stacked labels by the y-axis and dense
+   stripes behind the chart. */
+function logRangeFor(label) {
+  const i = seriesLabels.indexOf(label);
+  let dataMin = Infinity, dataMax = -Infinity;
+  for (const p of series[i]?.data ?? []) {
+    if (Number.isFinite(p.y)) {
+      const y = Math.max(p.y, 1);
+      if (y < dataMin) dataMin = y;
+      if (y > dataMax) dataMax = y;
+    }
+  }
+  if (!Number.isFinite(dataMin)) return null;
+  // Nudge so a value sitting exactly on a decade (10, 100 …) lands
+  // inside the axis rather than on its edge, where the line would hide.
+  const min = Math.max(1, 10 ** Math.floor(Math.log10(dataMin * 0.999)));
+  let max = 10 ** Math.ceil(Math.log10(dataMax * 1.001));
+  if (max <= min) max = min * 10;
+  return { min, max };
+}
+
 function clusterRangeFor(label) {
   const cfg = AXIS_CONFIG[label] ?? {};
-  if (cfg.log || cfg.step == null) return null;
+  if (cfg.log) return logRangeFor(label);
+  if (cfg.step == null) return null;
   let dataMin = Infinity, dataMax = -Infinity;
   for (let i = 0; i < seriesLabels.length; i++) {
     const otherLabel = seriesLabels[i];
@@ -74,6 +106,8 @@ function makeCtx() {
     timeDelta,
     axisConfig: AXIS_CONFIG,
     insightBands: INSIGHT_BANDS,
+    fileMode,
+    xMax: fileXMax,
   };
 }
 
@@ -110,8 +144,42 @@ export function initChart(host, sensorType, sampleRate, chartType) {
   if (chartType) currentChartType = chartType;
   currentRanges = {};
   latestValues = null;
+  fileMode = false;
+  fileSeries = null;
+  fileXMax = null;
   activateMode();
 }
+
+/* Show a saved recording. Axis ranges are computed from the whole file
+   so they stay still while playback reveals it. */
+export function loadFile(host, rec, chartType) {
+  modeHost = host;
+  seriesLabels = rec.series.map((s) => s.name);
+  fileSeries = rec.series.map((s) => ({ name: s.name, data: s.data.map((p) => ({ x: p.x, y: p.y })) }));
+  series = fileSeries;
+  currentSensorType = rec.sensorType;
+  currentSampleRate = rec.sampleRate;
+  timeDelta = 1 / rec.sampleRate;
+  xCounter = 0;
+  if (chartType) currentChartType = chartType;
+  currentRanges = {};
+  updateClusterRanges();
+  latestValues = null;
+  fileMode = true;
+  const lastX = fileSeries[0]?.data.at(-1)?.x ?? 0;
+  fileXMax = Math.max(lastX, rec.durationS || 0, timeDelta);
+  series = fileSeries.map((s) => ({ name: s.name, data: s.data }));
+  activateMode();
+}
+
+/* Reveal the file up to sample index `cursor` (inclusive). */
+export function setFileCursor(cursor) {
+  if (!fileMode || !fileSeries) return;
+  series = fileSeries.map((s) => ({ name: s.name, data: s.data.slice(0, cursor + 1) }));
+  if (activeMode) activeMode.update(makeCtx());
+}
+
+export function isFileMode() { return fileMode; }
 
 export function setChartType(chartType) {
   if (chartType === currentChartType) return;
@@ -122,7 +190,7 @@ export function setChartType(chartType) {
 }
 
 export function pushValues(decodedValues) {
-  if (seriesLabels.length === 0) return;
+  if (fileMode || seriesLabels.length === 0) return;
   latestValues = decodedValues;
   xCounter += timeDelta;
   const x = +xCounter.toFixed(3);

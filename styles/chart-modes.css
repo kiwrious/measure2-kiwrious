@@ -31,7 +31,7 @@
 }
 .cbar__value {
   font: 500 14px/1 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: white; margin-bottom: 8px;
+  color: var(--kw-ink); margin-bottom: 8px;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .cbar__fill {
@@ -141,7 +141,7 @@
 .voclight__row {
   display: flex; align-items: baseline; gap: 6px;
   font: 500 14px/1 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: white;
+  color: var(--kw-ink);
 }
 .voclight__value { font-size: 18px; font-weight: 700; }
 .voclight__unit { color: var(--kw-text-muted); }
@@ -172,7 +172,7 @@
   font-family: Roboto, sans-serif;
 }
 .pulse__bpm {
-  font-size: 48px; font-weight: 700; color: white;
+  font-size: 48px; font-weight: 700; color: var(--kw-ink);
   font-variant-numeric: tabular-nums; letter-spacing: -1px;
 }
 .pulse__unit { font-size: 14px; color: var(--kw-text-muted); }

@@ -42,7 +42,7 @@ export default {
                   fill="white" stroke="rgba(0,0,0,0.5)" stroke-width="2"
                   style="transition: cx 0.4s linear, cy 0.4s linear"/>
           <text x="${CX}" y="100" text-anchor="middle"
-                font-size="48" font-weight="700" fill="white"
+                font-size="48" font-weight="700" fill="#E4E8EB"
                 font-family="Roboto" class="uvdial__value">—</text>
           <text x="${CX}" y="125" text-anchor="middle"
                 font-size="11" fill="rgba(255,255,255,0.55)"

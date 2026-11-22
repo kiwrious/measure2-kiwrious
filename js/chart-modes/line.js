@@ -38,7 +38,7 @@ export default {
       chart.updateOptions({ yaxis: buildYaxis(ctx) }, false, true);
       lastRangesSig = sig;
     }
-    if (ctx.sampleRate !== lastSampleRate) {
+    if (!ctx.fileMode && ctx.sampleRate !== lastSampleRate) {
       lastSampleRate = ctx.sampleRate;
       chart.updateOptions({
         chart: { animations: { dynamicAnimation: { speed: Math.max(250, 1000 / ctx.sampleRate) } } },
@@ -63,6 +63,20 @@ function timeAxisFormatter(sampleRate) {
     const m = Math.floor(total / 60);
     const s = total % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+}
+
+/* File mode: the axis spans the whole recording, so label elapsed time
+   as m:ss, or h:mm for recordings an hour or longer. */
+function elapsedFormatter(xMax) {
+  return (v) => {
+    if (v == null || !Number.isFinite(v)) return '';
+    const total = Math.max(0, Math.round(v));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (xMax >= 3600) return `${h}:${String(m).padStart(2, '0')}`;
+    return `${m}:${String(s).padStart(2, '0')}`;
   };
 }
 
@@ -93,10 +107,15 @@ function buildYaxis(ctx) {
       axisTicks: { show: false, color: 'transparent' },
       crosshairs: { show: false },
     };
-    const range = ctx.currentRanges[label];
+    // Log axes need a range from the very first frame: before any reading
+    // arrives ApexCharts would otherwise build a zero-width log scale and
+    // draw hundreds of stacked tick labels. 1–1000 holds until data lands.
+    const range = ctx.currentRanges[label] ?? (cfg.log ? { min: 1, max: 1000 } : null);
     if (range) {
       item.min = range.min;
       item.max = range.max;
+      // One tick per decade on log axes (1, 10, 100 …).
+      if (cfg.log) item.tickAmount = Math.max(1, Math.round(Math.log10(range.max / range.min)));
     }
     return item;
   });
@@ -145,6 +164,39 @@ function baseOptions(ctx) {
       axisTicks: { color: '#D3D3D3' },
     },
     yaxis: buildYaxis(ctx),
+    ...(ctx.fileMode ? fileOverrides(ctx) : {}),
     noData: { text: '', style: { color: '#D3D3D3', fontSize: '14px' } },
+  };
+}
+
+function fileOverrides(ctx) {
+  const fmt = elapsedFormatter(ctx.xMax);
+  return {
+    chart: {
+      type: 'line',
+      height: '100%',
+      foreColor: '#D3D3D3',
+      fontFamily: 'Roboto, sans-serif',
+      toolbar: { show: false },
+      zoom: { enabled: false },
+      animations: { enabled: false },
+    },
+    stroke: { curve: 'smooth', width: 2 },
+    tooltip: {
+      enabled: true,
+      shared: true,
+      theme: 'dark',
+      x: { formatter: fmt },
+    },
+    xaxis: {
+      type: 'numeric',
+      min: 0,
+      max: ctx.xMax,
+      tickAmount: 6,
+      labels: { style: { colors: '#D3D3D3', fontSize: '12px' }, formatter: fmt },
+      axisBorder: { color: '#D3D3D3' },
+      axisTicks: { color: '#D3D3D3' },
+      tooltip: { enabled: false },
+    },
   };
 }

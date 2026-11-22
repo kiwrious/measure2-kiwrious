@@ -86,7 +86,7 @@ function renderGauge(label) {
                 fill="${cfg.color ?? '#FFF'}" stroke="rgba(0,0,0,0.4)" stroke-width="1"
                 style="transition: cx 0.4s linear, cy 0.4s linear, fill 0.3s linear"/>
         <text class="gauge__value" x="100" y="80" text-anchor="middle"
-              font-size="22" font-weight="600" fill="white" font-family="Roboto">—</text>
+              font-size="22" font-weight="600" fill="#E4E8EB" font-family="Roboto">—</text>
         <text class="gauge__band" x="100" y="120" text-anchor="middle"
               font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
               letter-spacing="0.4"></text>
