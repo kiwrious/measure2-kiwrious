@@ -1,49 +1,116 @@
 /* ============================================================
    Recording management — save/CSV export/rename + persistence
    ------------------------------------------------------------
-   Recordings live in localStorage so they survive page reloads.
-   They are wiped if the user clears site data; the Export/Import
-   pair below produces a `.kiwrious` backup file (just JSON) that
-   can be re-imported later to restore the list.
+   Browser storage is the source of truth. Every recording lives in
+   IndexedDB (db `kiwrious-measure`, store `recordings`) and is read
+   back into memory on boot, so recordings — your own and imported
+   ones — persist until you delete them. IndexedDB has far more room
+   than localStorage; older localStorage data is migrated on first run.
+   The app also asks the browser to mark the storage as persistent so it
+   isn't evicted under disk pressure. Clearing site data still wipes it:
+   the Export/Import pair produces a `.kiwrious` backup file (JSON).
    ============================================================ */
 
 import { UNIT_SYMBOL, AXIS_CONFIG } from './constants.js';
 
-const STORAGE_KEY = 'kiwrious.measure.recordings.v1';
+const LEGACY_STORAGE_KEY = 'kiwrious.measure.recordings.v1';
+const DB_NAME = 'kiwrious-measure';
+const DB_VERSION = 1;
+const STORE = 'recordings';
 const BACKUP_KIND = 'kiwrious-recordings-backup';
 const BACKUP_VERSION = 1;
 const BACKUP_EXTENSION = '.kiwrious';
 
-let recordings = [];   // { id, name, sensorType, sampleRate, startedAt, durationS, series, stats }
+// Demo recordings are seeded on the CDN; override with ?demoBase=<url>
+// (e.g. a local cdn checkout) for testing before it is deployed.
+const DEMO_BASE = new URLSearchParams(location.search).get('demoBase')
+  ?? 'https://cdn.kiwrious.com/measure/demo-recordings';
+
+let recordings = [];   // { id, name, sensorType, sampleRate, startedAt, durationS, series, stats, demoId? }
 let nextId = 1;
+let dbPromise = null;
 
-function loadFromStorage() {
+/* ----- IndexedDB ------------------------------------------- */
+function openDb() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) { reject(new Error('IndexedDB unavailable')); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+function tx(mode, fn) {
+  return openDb().then((db) => new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, mode);
+    const store = t.objectStore(STORE);
+    const result = fn(store);
+    t.oncomplete = () => resolve(result?.result ?? result);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  }));
+}
+
+let useLegacy = false;   // true when IndexedDB can't be opened
+
+function writeLegacy() {
+  localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify({ recordings, nextId }));
+  return Promise.resolve();
+}
+
+const dbPut = (recs) => (useLegacy ? writeLegacy()
+  : tx('readwrite', (s) => { recs.forEach((r) => s.put(r)); }));
+const dbDelete = (id) => (useLegacy ? writeLegacy()
+  : tx('readwrite', (s) => { s.delete(id); }));
+const dbGetAll = () => tx('readonly', (s) => s.getAll());
+
+function persist(promise) {
+  promise.catch((err) => console.warn('Failed to persist recordings to browser storage', err));
+}
+
+function sortRecordings() {
+  recordings.sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0));
+}
+
+function readLegacyLocalStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    if (Array.isArray(data?.recordings)) {
-      recordings = data.recordings;
-      const maxId = recordings.reduce((m, r) => Math.max(m, r?.id ?? 0), 0);
-      nextId = Math.max(data.nextId ?? 0, maxId + 1);
+    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : null;
+    return Array.isArray(data?.recordings) ? data.recordings : [];
+  } catch { return []; }
+}
+
+/* Load everything from browser storage into memory. Call once at boot
+   before the first render. Falls back to localStorage if IndexedDB is
+   unavailable (private mode in some browsers). */
+export async function initRecordings() {
+  try {
+    let stored = await dbGetAll();
+    const legacy = readLegacyLocalStorage();
+    if (legacy.length) {
+      const have = new Set(stored.map((r) => r.id));
+      const fresh = legacy.filter((r) => r && Array.isArray(r.series) && !have.has(r.id));
+      if (fresh.length) await dbPut(fresh);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      stored = stored.concat(fresh);
     }
+    recordings = stored;
   } catch (err) {
-    console.warn('Failed to load recordings from storage', err);
+    console.warn('IndexedDB unavailable, using localStorage', err);
+    useLegacy = true;
+    recordings = readLegacyLocalStorage();
   }
+  nextId = recordings.reduce((m, r) => Math.max(m, r?.id ?? 0), 0) + 1;
+  sortRecordings();
+  navigator.storage?.persist?.().catch(() => {});
+  return recordings;
 }
-
-function saveToStorage() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ recordings, nextId }));
-  } catch (err) {
-    // Most likely the localStorage quota was exceeded; surface to console
-    // so the user can see why an export-then-clear may be needed.
-    console.warn('Failed to persist recordings (storage may be full)', err);
-  }
-}
-
-// Hydrate at module load so the in-memory list reflects what the user had.
-loadFromStorage();
 
 function isoStamp(ms) {
   // YYYY-MM-DD HH:mm:ss.SSS — matches Vue 'DD MMM YYYY h:mm:ss:SSS' family but ISO-style
@@ -54,7 +121,20 @@ function isoStamp(ms) {
 
 function clockTime(ms) {
   const d = new Date(ms);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  const date = d.toLocaleDateString([], sameYear
+    ? { day: 'numeric', month: 'short' }
+    : { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${date}, ${time}`;
+}
+
+function formatDuration(s) {
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ''}`;
+  const m = Math.round((s % 3600) / 60);
+  return `${Math.floor(s / 3600)}h${m ? ` ${m}m` : ''}`;
 }
 
 function statsFor(data) {
@@ -83,7 +163,7 @@ export function saveRecording({ sensorType, sampleRate, startedAt, snapshot }) {
     stats,
   };
   recordings.unshift(rec);
-  saveToStorage();
+  persist(dbPut([rec]));
   return rec;
 }
 
@@ -93,14 +173,14 @@ export function renameRecording(id, newName) {
   const r = recordings.find((x) => x.id === id);
   if (r && newName.trim()) {
     r.name = newName.trim();
-    saveToStorage();
+    persist(dbPut([r]));
   }
   return r;
 }
 
 export function deleteRecording(id) {
   recordings = recordings.filter((x) => x.id !== id);
-  saveToStorage();
+  persist(dbDelete(id));
 }
 
 /* CSV export: one column per series + timestamp + relative time */
@@ -200,14 +280,57 @@ export async function importBackup(file) {
   if (!Array.isArray(payload.recordings)) {
     throw new Error('Backup is missing recordings.');
   }
-  let added = 0;
-  for (const rec of payload.recordings) {
+  return addRecordings(payload.recordings);
+}
+
+/* Merge recordings into browser storage. Imported recordings get fresh
+   ids so they never collide with existing ones; demo recordings (with a
+   `demoId`) are skipped if already present. Returns the number added. */
+async function addRecordings(list) {
+  const haveDemo = new Set(recordings.map((r) => r.demoId).filter(Boolean));
+  const added = [];
+  for (const rec of list) {
     if (!rec || !Array.isArray(rec.series)) continue;
-    recordings.unshift({ ...rec, id: nextId++ });
-    added++;
+    if (rec.demoId && haveDemo.has(rec.demoId)) continue;
+    const copy = { ...rec, id: nextId++ };
+    if (!copy.stats) {
+      copy.stats = {};
+      copy.series.forEach((s) => { copy.stats[s.name] = statsFor(s.data); });
+    }
+    added.push(copy);
+    if (copy.demoId) haveDemo.add(copy.demoId);
   }
-  saveToStorage();
-  return added;
+  if (!added.length) return 0;
+  recordings.push(...added);
+  sortRecordings();
+  await dbPut(added).catch((err) => console.warn('Failed to persist imported recordings', err));
+  return added.length;
+}
+
+/* Fetch the demo recordings seeded on the CDN and store them in the
+   browser. Already-imported demos are skipped, so this is safe to run
+   again (it restores any demos you deleted). Returns { added, total }. */
+export async function importDemoRecordings() {
+  const res = await fetch(`${DEMO_BASE}/index.json`, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Could not load demo list (${res.status}).`);
+  const index = await res.json();
+  const entries = Array.isArray(index?.recordings) ? index.recordings : [];
+  const have = new Set(recordings.map((r) => r.demoId).filter(Boolean));
+  const missing = entries.filter((e) => !have.has(e.demoId));
+  const files = await Promise.all(missing.map(async (e) => {
+    const r = await fetch(`${DEMO_BASE}/${encodeURIComponent(e.file)}`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`Could not load ${e.file} (${r.status}).`);
+    const payload = await r.json();
+    const recs = payload?.kind === BACKUP_KIND && Array.isArray(payload.recordings) ? payload.recordings : [];
+    // Demo times are wall-clock ("startedAtLocal", no zone), so they read
+    // the same in every timezone. A string without offset parses as local.
+    return recs.map((rec) => {
+      const local = rec.startedAtLocal ? new Date(rec.startedAtLocal).getTime() : NaN;
+      return Number.isFinite(local) ? { ...rec, startedAt: local } : rec;
+    });
+  }));
+  const added = await addRecordings(files.flat());
+  return { added, total: entries.length };
 }
 
 /* HTML render for one card (returns an element, with handlers wired) */
@@ -230,7 +353,7 @@ export function cardElement(rec, callbacks) {
     </div>
     <div class="card__meta">
       <span>${clockTime(rec.startedAt)}</span>
-      <span>${rec.durationS}s</span>
+      <span>${formatDuration(rec.durationS)}</span>
       <span>${rec.sensorType}</span>
     </div>
     <div class="card__rows">

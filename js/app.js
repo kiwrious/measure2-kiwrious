@@ -31,6 +31,8 @@ import {
   exportRecording,
   exportBackup,
   importBackup,
+  initRecordings,
+  importDemoRecordings,
   cardElement,
 } from './recordings.js';
 
@@ -91,6 +93,7 @@ const els = {
   recordingsNote: $('#recordings-note'),
   exportBtn: $('#export-btn'),
   importBtn: $('#import-btn'),
+  demoBtn: $('#demo-btn'),
   importFile: $('#import-file'),
   sidePanel: $('#side-panel'),
   railTabs: document.querySelectorAll('.rail-tab'),
@@ -728,6 +731,7 @@ function syncRecordingsActions() {
   const onRecordings = getActiveTab() === 'recordings';
   const hasItems = listRecordings().length > 0;
   els.importBtn.style.display = onRecordings ? '' : 'none';
+  els.demoBtn.style.display = onRecordings ? '' : 'none';
   els.exportBtn.style.display = onRecordings && hasItems ? '' : 'none';
 }
 
@@ -789,6 +793,26 @@ function wireUi() {
   });
 
   els.importBtn.addEventListener('click', () => els.importFile.click());
+
+  // Demos: fetch the sample recordings seeded on cdn.kiwrious.com and keep
+  // them in browser storage (skips any already imported).
+  els.demoBtn.addEventListener('click', async () => {
+    els.demoBtn.disabled = true;
+    try {
+      const { added, total } = await importDemoRecordings();
+      rerenderRecordings();
+      activateTab('recordings');
+      setSidePanelCollapsed(false);
+      alert(added
+        ? `Added ${added} demo recording${added === 1 ? '' : 's'}. They stay in this browser until you delete them.`
+        : `All ${total} demo recordings are already in your list.`);
+    } catch (err) {
+      console.warn('Demo import failed', err);
+      alert(`Could not load demo recordings: ${err?.message ?? err}`);
+    } finally {
+      els.demoBtn.disabled = false;
+    }
+  });
 
   els.importFile.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -929,6 +953,9 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLinks();
   renderInsights();
   rerenderRecordings();
+  // Recordings are read from browser storage (IndexedDB) — render again
+  // once they've loaded.
+  initRecordings().then(rerenderRecordings);
   // Boot collapsed regardless of whether there are persisted recordings —
   // the user can click the rail tab to expand. We auto-expand when a new
   // recording is saved.
