@@ -1,0 +1,334 @@
+/* ============================================================
+   Welcome screen: start card + teaser video, About dialog
+   (loaded after main.css; overrides its .welcome flex layout)
+   ============================================================ */
+
+/* Grid: the row is as tall as the start card, and the media cell stretches
+   to exactly that height (the video itself is out of flow, see .teaser). */
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  align-content: center;
+  justify-content: center;
+  column-gap: 32px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+
+/* Start card: sensors + the two steps */
+.welcome .welcome__start {
+  position: relative;
+  flex: none;
+  /* Tall enough that the video beside it gets a good size */
+  min-height: clamp(320px, 64vh, 600px);
+  justify-content: center;
+  padding: 32px 24px 28px;
+  border-radius: 16px;
+  background: rgba(35, 47, 56, 0.86);
+  border: 1px solid var(--kw-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.welcome .welcome__image {
+  width: 100%;
+  max-width: 340px;
+  max-height: 40vh;
+}
+
+.welcome .welcome__guide { margin: 0; }
+/* Big Connect on the card (the top-bar one hides while this shows) */
+.welcome__connect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+  min-width: 200px;
+  height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--kw-ink);
+  background: var(--kw-orange);
+  box-shadow: 0 6px 18px rgba(248, 87, 8, 0.3);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.welcome__connect[hidden] { display: none; }
+.welcome__connect:hover { background: var(--kw-orange-hover); box-shadow: 0 8px 24px rgba(248, 87, 8, 0.4); }
+.welcome__connect:active { background: var(--kw-orange-active); }
+.welcome__connect:focus-visible { outline: 3px solid rgba(248, 87, 8, 0.45); outline-offset: 3px; }
+.welcome__connect-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+/* Frosted glass (shared by the card and the video) */
+.card-glass,
+.teaser__glass {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  transition: opacity 0.35s ease, visibility 0.35s;
+}
+.card-glass {
+  border-radius: inherit;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.card-glass.is-shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.teaser__glass.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Media cell + video box */
+.welcome__media {
+  position: relative;
+  min-width: 0;
+  align-self: stretch;
+}
+.teaser {
+  /* Out of flow so the video never makes the row taller than the card;
+     js/teaser.js sizes it to this cell's height */
+  position: absolute;
+  top: 0;
+  left: 0; /* next to the card; any spare width is left on the right */
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #151f25;
+  border: 1px solid var(--kw-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.teaser:fullscreen {
+  width: 100vw !important;
+  height: 100vh !important;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.teaser:fullscreen .teaser__frame {
+  width: min(100vw, 100vh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.teaser__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.teaser__crop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* Virtual crop to the app window inside the 1920×1080 teaser: x 160–1759,
+   y 24–923 (1600×900, still 16:9). The video is scaled up and shifted so
+   only that area shows; the file itself is not cropped. */
+.teaser__video {
+  position: absolute;
+  display: block;
+  width: 120%;      /* 1920 / 1600 */
+  height: 120%;     /* 1080 / 900 */
+  left: -10%;       /* -160 / 1600 */
+  top: -2.6667%;    /* -24 / 900 */
+  max-width: none;
+  object-fit: fill;
+  cursor: pointer;
+}
+
+.teaser__play {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--kw-orange);
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.teaser__play[hidden] { display: none; }
+.teaser__play svg { width: 40px; height: 40px; fill: currentColor; margin-left: 4px; }
+.teaser__play:hover { background: var(--kw-orange-hover); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); }
+.teaser__play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.teaser__controls {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+}
+.teaser__btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(10, 20, 24, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease;
+}
+.teaser__btn[hidden] { display: none; }
+.teaser__btn svg { width: 20px; height: 20px; fill: currentColor; }
+.teaser__btn:hover { background: rgba(10, 20, 24, 0.78); }
+.teaser__btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Narrow: card first, video below it at its natural 16:9 */
+@media (max-width: 1000px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    row-gap: 20px;
+  }
+  .welcome .welcome__start { width: 100%; max-width: 420px; min-height: 0; }
+  .welcome__media { width: 100%; max-width: 560px; }
+  .teaser {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* ---- ⓘ button in the top bar ---- */
+.about-btn {
+  width: 32px;
+  height: 32px;
+  margin-left: 6px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+  color: var(--kw-text);
+  background: var(--kw-surface);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.about-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.about-btn:hover { background: var(--kw-surface-hover); color: var(--kw-ink); }
+.about-btn:focus-visible { outline: 2px solid var(--kw-orange); outline-offset: 2px; }
+
+/* ---- About: full-screen view ---- */
+.about-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #192a33;
+  color: var(--kw-text);
+  overscroll-behavior: contain;
+}
+.about-dialog[open] {
+  display: flex;
+  animation: about-in 0.2s ease;
+}
+@keyframes about-in { from { opacity: 0; } to { opacity: 1; } }
+.about-dialog::backdrop { background: #192a33; }
+.about-dialog__panel {
+  position: relative;
+  flex: 1;
+  display: flex;
+  overflow-y: auto;
+  padding: 72px 32px 48px;
+}
+/* Readable column, centred on the screen (starts at the top if it is taller) */
+.about-dialog .welcome__about {
+  margin: auto;
+  flex: 0 1 auto; /* main.css gives it a 520px flex basis for the old layout */
+  width: 100%;
+  max-width: 720px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.about-dialog .welcome__about-title {
+  font-size: 26px;
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+.about-dialog .welcome__about p { margin: 0 0 16px; }
+.about-dialog .welcome__links { margin-top: 24px; }
+.about-dialog .welcome__links a { font-size: 14px; padding: 8px 16px; }
+.about-dialog__close {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--kw-text);
+  background: var(--kw-surface);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.about-dialog__close svg { width: 22px; height: 22px; fill: currentColor; }
+.about-dialog__close:hover { background: var(--kw-surface-hover); color: var(--kw-ink); }
+.about-dialog__close:focus-visible { outline: 2px solid var(--kw-orange); outline-offset: 2px; }
+/* Wide screens: two text columns so it fits one screen without scrolling */
+@media (min-width: 1000px) {
+  .about-dialog .welcome__about {
+    max-width: 1080px;
+    column-count: 2;
+    column-gap: 56px;
+  }
+  .about-dialog .welcome__about-title { column-span: all; }
+  .about-dialog .welcome__about p,
+  .about-dialog .welcome__links { break-inside: avoid; }
+}
+@media (max-width: 600px) {
+  .about-dialog__panel { padding: 64px 20px 32px; }
+  .about-dialog .welcome__about { font-size: 15px; }
+  .about-dialog .welcome__about-title { font-size: 22px; }
+}

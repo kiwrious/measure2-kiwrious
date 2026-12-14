@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="styles/sensor-value.css" />
   <link rel="stylesheet" href="styles/card.css" />
   <link rel="stylesheet" href="styles/chart-modes.css" />
+  <link rel="stylesheet" href="styles/teaser.css" />
 
   <!-- Structured data. Only states what the page itself says: what the app
        is, that it is free, which browsers it needs, and what it can do. -->
@@ -112,6 +113,10 @@
         <h1 class="topbar__title">Kiwrious Measure</h1>
         <div class="topbar__sub">Live readings · charting · CSV export</div>
       </div>
+      <button id="about-btn" class="about-btn" type="button" aria-haspopup="dialog"
+              aria-controls="about-dialog" aria-label="About this page" title="About this page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+      </button>
     </div>
     <!-- Graph source — Live (sensor) or File (an opened recording).
          Appears once a recording has been opened from the side panel. -->
@@ -193,49 +198,40 @@
       <!-- Pre-connection screen. The right column is the page's static,
            crawlable description: it is plain HTML (no JavaScript needed),
            visible to every visitor before they connect a sensor. -->
+      <!-- Pre-connection screen: start card (left) + teaser video (right), the
+           same height. The page description lives in the About dialog (ⓘ in
+           the top bar); it is plain HTML in the page, so crawlers still get it. -->
       <section id="welcome" class="welcome">
-        <div class="welcome__start">
+        <div id="welcome-start" class="welcome__start">
           <img class="welcome__image" src="assets/all-sensors@2x.png" alt="The six Kiwrious USB sensors" />
-          <p class="welcome__guide">1. Plug in your Kiwrious sensor
-2. Press the Connect button</p>
+          <p class="welcome__guide">Plug in your Kiwrious sensor</p>
+          <!-- Same action as the top-bar Connect, which hides while this screen shows -->
+          <button id="welcome-connect" class="welcome__connect" type="button">
+            <span class="welcome__connect-dot" aria-hidden="true"></span>Connect
+          </button>
+          <!-- Frosted while the teaser plays; a click pauses it (js/teaser.js) -->
+          <div class="card-glass" aria-hidden="true"></div>
         </div>
 
-        <div class="welcome__about">
-          <h2 class="welcome__about-title">What this page does</h2>
-          <p>
-            Kiwrious Measure reads a Kiwrious USB science sensor straight from this page —
-            no install, no account, no driver. Plug the sensor into a laptop or Chromebook,
-            press <strong>Connect</strong>, and the reading appears as a large figure and a
-            rolling chart.
-          </p>
-          <p>
-            Six sensors are supported: UV and light (UV index and lux), humidity with air
-            temperature, infrared surface temperature, water conductivity in microsiemens,
-            air quality as VOC in ppb, and heart rate. Pick a sample rate between one reading
-            a minute and five a second, press <strong>Record</strong>, and the run is kept in
-            this browser with its minimum, maximum and average. Recordings export as CSV for a
-            spreadsheet, or as a <code>.kiwrious</code> backup file you can import again.
-            Nothing is uploaded.
-          </p>
-          <p>
-            It needs the Web Serial API, so it runs in Chrome, Edge or Opera on a desktop —
-            not Firefox, Safari or iOS — and it only speaks the Kiwrious sensor protocol, so
-            it is not a general Arduino or ESP32 serial plotter. No sensor to hand? Press
-            <strong>Demos</strong> in the side panel to load sample recordings and play them
-            back.
-          </p>
-          <p class="welcome__about-note">
-            Made at the
-            <a href="https://www.auckland.ac.nz/en/news/2021/05/12/Interactive-science-kits-sent-to-schools.html"
-               target="_blank" rel="noopener">Augmented Human Lab, University of Auckland</a>,
-            for the Kiwrious sensor kits sent to New Zealand schools.
-          </p>
-          <nav class="welcome__links" aria-label="Other Kiwrious sites">
-            <a href="https://kiwrious.com">Kiwrious home</a>
-            <a href="https://play.kiwrious.com">Play (Scratch)</a>
-            <a href="https://dev.kiwrious.com">Developer SDK</a>
-            <a href="https://docs.kiwrious.com">Sensor docs</a>
-          </nav>
+        <div class="welcome__media">
+          <figure id="teaser" class="teaser" aria-label="Kiwrious Measure teaser video">
+            <div class="teaser__frame">
+              <div class="teaser__crop">
+                <video class="teaser__video" src="assets/video/measure-teaser.mp4"
+                       poster="assets/video/measure-teaser-poster.jpg"
+                       playsinline preload="metadata"></video>
+              </div>
+            </div>
+            <div class="teaser__glass" aria-hidden="true"></div>
+            <button class="teaser__play" type="button" aria-label="Play video">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <div class="teaser__controls">
+              <button class="teaser__btn" type="button" data-teaser="play" hidden></button>
+              <button class="teaser__btn" type="button" data-teaser="mute"></button>
+              <button class="teaser__btn" type="button" data-teaser="full"></button>
+            </div>
+          </figure>
         </div>
       </section>
 
@@ -337,6 +333,52 @@
 
 <!-- ApexCharts (CDN). Deferred so it never blocks parsing; deferred classic
      scripts still run before the module below, in document order. -->
+<!-- About this page (opened by the ⓘ button in the top bar) -->
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+  <div class="about-dialog__panel">
+    <button class="about-dialog__close" type="button" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+    <div class="welcome__about">
+      <h2 id="about-title" class="welcome__about-title">What this page does</h2>
+      <p>
+        Kiwrious Measure reads a Kiwrious USB science sensor straight from this page —
+        no install, no account, no driver. Plug the sensor into a laptop or Chromebook,
+        press <strong>Connect</strong>, and the reading appears as a large figure and a
+        rolling chart.
+      </p>
+      <p>
+        Six sensors are supported: UV and light (UV index and lux), humidity with air
+        temperature, infrared surface temperature, water conductivity in microsiemens,
+        air quality as VOC in ppb, and heart rate. Pick a sample rate between one reading
+        a minute and five a second, press <strong>Record</strong>, and the run is kept in
+        this browser with its minimum, maximum and average. Recordings export as CSV for a
+        spreadsheet, or as a <code>.kiwrious</code> backup file you can import again.
+        Nothing is uploaded.
+      </p>
+      <p>
+        It needs the Web Serial API, so it runs in Chrome, Edge or Opera on a desktop —
+        not Firefox, Safari or iOS — and it only speaks the Kiwrious sensor protocol, so
+        it is not a general Arduino or ESP32 serial plotter. No sensor to hand? Press
+        <strong>Demos</strong> in the side panel to load sample recordings and play them
+        back.
+      </p>
+      <p class="welcome__about-note">
+        Made at the
+        <a href="https://www.auckland.ac.nz/en/news/2021/05/12/Interactive-science-kits-sent-to-schools.html"
+           target="_blank" rel="noopener">Augmented Human Lab, University of Auckland</a>,
+        for the Kiwrious sensor kits sent to New Zealand schools.
+      </p>
+      <nav class="welcome__links" aria-label="Other Kiwrious sites">
+        <a href="https://kiwrious.com">Kiwrious home</a>
+        <a href="https://play.kiwrious.com">Play (Scratch)</a>
+        <a href="https://dev.kiwrious.com">Developer SDK</a>
+        <a href="https://docs.kiwrious.com">Sensor docs</a>
+      </nav>
+    </div>
+  </div>
+</dialog>
+
 <script defer src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.2/dist/apexcharts.min.js"></script>
 
 <!-- App entry (ES module) -->

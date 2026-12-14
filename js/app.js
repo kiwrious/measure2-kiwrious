@@ -13,6 +13,7 @@ import {
   INSIGHT_BANDS,
 } from './constants.js';
 import { renderSensor } from './sensor-views.js';
+import { initTeaser, initAbout } from './teaser.js';
 import {
   initChart,
   pushValues,
@@ -279,6 +280,10 @@ function syncUi() {
   syncGraphModeToggle();
   // Disconnects (or sensor swap) need the particle layer to keep up too.
   updateSensorAnim();
+
+  // The welcome card has its own big Connect, so the top-bar one only shows
+  // once connected (status + Disconnect menu) or when a recording is open.
+  els.statusBtn.parentElement.style.display = !state.isConnected && !showing ? 'none' : '';
 
   // Status / Connect button — same element, two modes
   if (state.isConnected) {
@@ -917,6 +922,13 @@ function wireUi() {
       serialService.connectAndReadAsync().catch((err) => console.warn('connect failed', err));
     }
   });
+  // Big Connect on the welcome card
+  const welcomeConnect = document.getElementById('welcome-connect');
+  if (welcomeConnect) {
+    welcomeConnect.addEventListener('click', () => {
+      serialService.connectAndReadAsync().catch((err) => console.warn('connect failed', err));
+    });
+  }
   els.statusMenu.addEventListener('click', (e) => {
     const item = e.target.closest('.menu__item');
     if (!item) return;
@@ -1113,16 +1125,23 @@ function syncChartToolbarActive() {
 /* Web Serial support detection ------------------------------ */
 function checkSupport() {
   if (!('serial' in navigator)) {
-    els.welcome.innerHTML = `
-      <div style="max-width:520px">
-        <h2 style="color:white">Web Serial is not supported in this browser</h2>
-        <p>Please open this app in a Chromium-based browser (Chrome, Edge, or Opera) over HTTPS or localhost.</p>
-      </div>`;
+    // Keep the start card and teaser; only swap the steps for the notice
+    const guide = els.welcome.querySelector('.welcome__guide');
+    const connect = document.getElementById('welcome-connect');
+    if (connect) connect.hidden = true;
+    if (guide) {
+      guide.style.whiteSpace = 'normal';
+      guide.innerHTML = `
+        <strong style="display:block;color:var(--kw-ink);margin-bottom:6px">Web Serial is not supported in this browser</strong>
+        <span style="font-size:14px;line-height:1.5;display:block">Please open this app in Chrome, Edge or Opera on a desktop, over HTTPS or localhost.</span>`;
+    }
   }
 }
 
 /* ----- Boot ------------------------------------------------ */
 document.addEventListener('DOMContentLoaded', () => {
+  initTeaser();
+  initAbout();
   wireUi();
   setupSdk();
   syncUi();
