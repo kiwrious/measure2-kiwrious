@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://measure2.kiwrious.com/sitemap.xml

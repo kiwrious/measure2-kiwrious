@@ -1,0 +1,84 @@
+<!-- Source for assets/social/og-image.png (1200x630).
+     Regenerate:
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+         --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 \
+         --screenshot=assets/social/og-image.png scripts/og-image.html
+     Not deployed (deploy-kiwrious-info.sh excludes /scripts). -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'RobotoLocal'; src: local('Roboto'), local('Helvetica Neue'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; }
+  body {
+    background: radial-gradient(1100px 700px at 12% 8%, #233744 0%, #192A33 58%, #14222a 100%);
+    font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    color: #E4E8EB;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .left {
+    width: 560px;
+    padding: 0 0 0 64px;
+    flex: 0 0 auto;
+    z-index: 2;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; margin-bottom: 28px; }
+  .brand img { width: 64px; height: 64px; }
+  .brand span { font-size: 30px; font-weight: 500; letter-spacing: 0.2px; color: #E4E8EB; }
+  h1 { font-size: 56px; line-height: 1.04; font-weight: 700; letter-spacing: -0.8px; }
+  h1 em { font-style: normal; color: #F85708; }
+  p.lead { margin-top: 18px; font-size: 23px; line-height: 1.42; color: #AEB7BF; max-width: 480px; }
+  .chips { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 9px; max-width: 490px; }
+  .chip {
+    font-size: 16px; color: #C9CED3; background: rgba(255,255,255,0.065);
+    border-radius: 999px; padding: 7px 15px; white-space: nowrap;
+  }
+  .shot {
+    position: absolute;
+    top: 72px; left: 614px;
+    width: 760px; height: 428px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08);
+    background: #192A33;
+  }
+  .shot img { width: 100%; display: block; }
+  .fade {
+    position: absolute; inset: 0;
+    background: linear-gradient(100deg, rgba(25,42,51,0.92) 0%, rgba(25,42,51,0.0) 26%);
+  }
+  .foot {
+    margin-top: 26px;
+    font-size: 18px; color: #7E8993; letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+  <div class="shot">
+    <img src="../teaser/shots/2-uv-insights.png" alt="" />
+    <div class="fade"></div>
+  </div>
+  <div class="left">
+    <div class="brand">
+      <img src="../assets/kiwrious-icon.svg" alt="" />
+      <span>Kiwrious</span>
+    </div>
+    <h1>Measure<br /><em>live</em>, in your<br />browser</h1>
+    <p class="lead">Plug in a Kiwrious USB sensor, press Connect, and watch the reading chart itself.</p>
+    <div class="chips">
+      <span class="chip">UV &amp; light</span>
+      <span class="chip">Humidity</span>
+      <span class="chip">Temperature</span>
+      <span class="chip">Conductivity</span>
+      <span class="chip">Air quality</span>
+      <span class="chip">Heart rate</span>
+    </div>
+    <div class="foot">No install · CSV export · Chrome, Edge, Opera</div>
+  </div>
+</body>
+</html>

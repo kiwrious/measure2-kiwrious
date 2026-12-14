@@ -23,8 +23,10 @@ const BACKUP_EXTENSION = '.kiwrious';
 
 // Demo recordings are seeded on the CDN; override with ?demoBase=<url>
 // (e.g. a local cdn checkout) for testing before it is deployed.
+// The old .com CDN host is no longer ours and answers with an unrelated
+// site, so this points at the Cloudflare Pages copy we do control.
 const DEMO_BASE = new URLSearchParams(location.search).get('demoBase')
-  ?? 'https://cdn.kiwrious.com/measure/demo-recordings';
+  ?? 'https://cdn.kiwrious.info/measure/demo-recordings';
 
 let recordings = [];   // { id, name, sensorType, sampleRate, startedAt, durationS, series, stats, demoId? }
 let nextId = 1;

@@ -4,15 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Kiwrious Measure — Live sensor readings in your browser</title>
-  <meta name="description" content="Live readings, charting, and CSV export for Kiwrious USB sensors — runs in your browser via Web Serial. Plug in, measure, share." />
-  <link rel="canonical" href="https://measure.kiwrious.com/" />
+  <meta name="description" content="Plug in a Kiwrious USB sensor and see live readings in Chrome: charts, UV, humidity, temperature, air quality, conductivity and heart rate, with CSV export." />
+  <link rel="canonical" href="https://measure2.kiwrious.com/" />
 
-  <!-- Favicons + PWA -->
+  <!-- Favicons + PWA. Self-hosted: the old .com CDN host is no longer ours
+       and now answers with an unrelated site. -->
   <link rel="icon" type="image/svg+xml" href="assets/kiwrious-icon.svg" />
-  <link rel="icon" href="https://cdn.kiwrious.com/img/favicon/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="32x32" href="https://cdn.kiwrious.com/img/favicon/favicon-32x32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="https://cdn.kiwrious.com/img/favicon/favicon-16x16.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="https://cdn.kiwrious.com/img/favicon/apple-icon-180x180.png" />
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon-180x180.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#314250" />
   <meta name="application-name" content="Kiwrious Measure" />
@@ -23,24 +24,24 @@
 
   <!-- Open Graph -->
   <meta property="og:title" content="Kiwrious Measure — Live sensor readings in your browser" />
-  <meta property="og:description" content="Live readings, charting, and CSV export for Kiwrious USB sensors — runs in your browser via Web Serial." />
-  <meta property="og:url" content="https://measure.kiwrious.com/" />
+  <meta property="og:description" content="Live readings, charting and CSV export for Kiwrious USB sensors — runs in your browser over Web Serial, with no install." />
+  <meta property="og:url" content="https://measure2.kiwrious.com/" />
   <meta property="og:site_name" content="Kiwrious" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="en_NZ" />
-  <meta property="og:image" content="https://cdn.kiwrious.com/img/social/og-image.png" />
-  <meta property="og:image:secure_url" content="https://cdn.kiwrious.com/img/social/og-image.png" />
+  <meta property="og:image" content="https://measure2.kiwrious.com/assets/social/og-image.png" />
+  <meta property="og:image:secure_url" content="https://measure2.kiwrious.com/assets/social/og-image.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Kiwrious Measure — Live sensor readings in your browser" />
+  <meta property="og:image:alt" content="Kiwrious Measure showing a live sensor reading and a chart in a browser" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Kiwrious Measure — Live sensor readings in your browser" />
-  <meta name="twitter:description" content="Live readings, charting, and CSV export for Kiwrious USB sensors — runs in your browser via Web Serial." />
-  <meta name="twitter:image" content="https://cdn.kiwrious.com/img/social/og-image.png" />
-  <meta name="twitter:image:alt" content="Kiwrious Measure — Live sensor readings in your browser" />
+  <meta name="twitter:description" content="Live readings, charting and CSV export for Kiwrious USB sensors — runs in your browser over Web Serial, with no install." />
+  <meta name="twitter:image" content="https://measure2.kiwrious.com/assets/social/og-image.png" />
+  <meta name="twitter:image:alt" content="Kiwrious Measure showing a live sensor reading and a chart in a browser" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,6 +51,47 @@
   <link rel="stylesheet" href="styles/sensor-value.css" />
   <link rel="stylesheet" href="styles/card.css" />
   <link rel="stylesheet" href="styles/chart-modes.css" />
+
+  <!-- Structured data. Only states what the page itself says: what the app
+       is, that it is free, which browsers it needs, and what it can do. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Kiwrious Measure",
+    "url": "https://measure2.kiwrious.com/",
+    "applicationCategory": "EducationalApplication",
+    "applicationSubCategory": "Sensor data logger",
+    "operatingSystem": "Any with a Chromium browser",
+    "browserRequirements": "Requires a Chromium-based browser with the Web Serial API (Chrome, Edge or Opera) over HTTPS. Not supported in Firefox or Safari.",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "NZD" },
+    "featureList": [
+      "Live readings from Kiwrious USB sensors over Web Serial",
+      "Rolling chart with per-sensor axes and log scale for lux and conductivity",
+      "Sample rates from one per minute to five per second",
+      "Recording with min, max and average, stored in the browser",
+      "CSV export and .kiwrious backup import and export",
+      "Sample recordings that work without a sensor"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Kiwrious",
+    "url": "https://kiwrious.com/",
+    "description": "USB science sensors and web software for school students, from the Augmented Human Lab, Auckland Bioengineering Institute, University of Auckland.",
+    "sameAs": [
+      "https://www.auckland.ac.nz/en/news/2021/05/12/Interactive-science-kits-sent-to-schools.html",
+      "https://bestawards.co.nz/digital/user-experience/augmented-human-lab/kiwrious-1/",
+      "https://good-design.org/projects/kiwrious/",
+      "https://www.npmjs.com/package/kiwrious-webserial",
+      "https://pypi.org/project/kiwrious/"
+    ]
+  }
+  </script>
 </head>
 <body>
 
@@ -67,7 +109,7 @@
     <div class="topbar__brand">
       <img class="topbar__logo" src="assets/kiwrious-icon.svg" alt="Kiwrious" />
       <div>
-        <div class="topbar__title">Kiwrious Measure</div>
+        <h1 class="topbar__title">Kiwrious Measure</h1>
         <div class="topbar__sub">Live readings · charting · CSV export</div>
       </div>
     </div>
@@ -82,7 +124,9 @@
     <div id="firmware-banner" class="firmware-banner" style="display:none">
       <span class="firmware-banner__icon" aria-hidden="true">⚠</span>
       <span class="firmware-banner__text">A firmware update is available for this sensor.</span>
-      <a class="firmware-banner__link" href="https://sensor-update.kiwrious.com/dfu-util/" target="_blank" rel="noopener">Update now →</a>
+      <!-- The old DFU helper (sensor-update.kiwrious.com) no longer resolves;
+           point at the sensor documentation until a replacement exists. -->
+      <a class="firmware-banner__link" href="https://docs.kiwrious.com/" target="_blank" rel="noopener">Sensor docs →</a>
       <button id="firmware-collapse-btn" class="firmware-banner__close" type="button" aria-label="Collapse firmware notice">×</button>
       <button id="firmware-expand-btn" class="firmware-banner__expand" type="button" aria-label="Show firmware update details">
         <span class="firmware-banner__expand-label">Update</span>
@@ -146,10 +190,53 @@
 
     <!-- Left pane: welcome (when disconnected) or sensor visual + chart -->
     <div class="left-pane">
+      <!-- Pre-connection screen. The right column is the page's static,
+           crawlable description: it is plain HTML (no JavaScript needed),
+           visible to every visitor before they connect a sensor. -->
       <section id="welcome" class="welcome">
-        <img class="welcome__image" src="assets/all-sensors@2x.png" alt="Kiwrious sensors" />
-        <p class="welcome__guide">1. Plug in your Kiwrious sensor
+        <div class="welcome__start">
+          <img class="welcome__image" src="assets/all-sensors@2x.png" alt="The six Kiwrious USB sensors" />
+          <p class="welcome__guide">1. Plug in your Kiwrious sensor
 2. Press the Connect button</p>
+        </div>
+
+        <div class="welcome__about">
+          <h2 class="welcome__about-title">What this page does</h2>
+          <p>
+            Kiwrious Measure reads a Kiwrious USB science sensor straight from this page —
+            no install, no account, no driver. Plug the sensor into a laptop or Chromebook,
+            press <strong>Connect</strong>, and the reading appears as a large figure and a
+            rolling chart.
+          </p>
+          <p>
+            Six sensors are supported: UV and light (UV index and lux), humidity with air
+            temperature, infrared surface temperature, water conductivity in microsiemens,
+            air quality as VOC in ppb, and heart rate. Pick a sample rate between one reading
+            a minute and five a second, press <strong>Record</strong>, and the run is kept in
+            this browser with its minimum, maximum and average. Recordings export as CSV for a
+            spreadsheet, or as a <code>.kiwrious</code> backup file you can import again.
+            Nothing is uploaded.
+          </p>
+          <p>
+            It needs the Web Serial API, so it runs in Chrome, Edge or Opera on a desktop —
+            not Firefox, Safari or iOS — and it only speaks the Kiwrious sensor protocol, so
+            it is not a general Arduino or ESP32 serial plotter. No sensor to hand? Press
+            <strong>Demos</strong> in the side panel to load sample recordings and play them
+            back.
+          </p>
+          <p class="welcome__about-note">
+            Made at the
+            <a href="https://www.auckland.ac.nz/en/news/2021/05/12/Interactive-science-kits-sent-to-schools.html"
+               target="_blank" rel="noopener">Augmented Human Lab, University of Auckland</a>,
+            for the Kiwrious sensor kits sent to New Zealand schools.
+          </p>
+          <nav class="welcome__links" aria-label="Other Kiwrious sites">
+            <a href="https://kiwrious.com">Kiwrious home</a>
+            <a href="https://play.kiwrious.com">Play (Scratch)</a>
+            <a href="https://dev.kiwrious.com">Developer SDK</a>
+            <a href="https://docs.kiwrious.com">Sensor docs</a>
+          </nav>
+        </div>
       </section>
 
       <div id="sensor-value-area" class="sensor-value-area" style="display:none"></div>
@@ -248,8 +335,9 @@
   </div>
 </div>
 
-<!-- ApexCharts (CDN) -->
-<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.2/dist/apexcharts.min.js"></script>
+<!-- ApexCharts (CDN). Deferred so it never blocks parsing; deferred classic
+     scripts still run before the module below, in document order. -->
+<script defer src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.2/dist/apexcharts.min.js"></script>
 
 <!-- App entry (ES module) -->
 <script type="module" src="js/app.js"></script>

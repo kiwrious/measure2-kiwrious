@@ -20,14 +20,14 @@ A vanilla HTML5 + ES modules port of [`measure-kiwrious-com`](../measure-kiwriou
 ## Run locally
 
 ```bash
-npm run serve              # http-server on :5173
+npm run serve              # http-server on :4713
 # or
 npm run serve:py           # Python's http.server
 # or in VSCode:
 #   Run → "Run Kiwrious Measure (Chrome)"  (F5)
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:4713`.
 
 > **Web Serial requires a secure context** — `http://localhost` qualifies; HTTPS otherwise. Chrome / Edge / Opera only.
 
@@ -36,6 +36,9 @@ Open `http://localhost:5173`.
 ```
 measure2-kiwrious-com/
 ├── index.html              ← Page shell, app bar, two-column layout
+├── 404.html                ← Real 404 for unknown paths (Cloudflare Pages)
+├── robots.txt              ← Allow all, names the sitemap
+├── sitemap.xml             ← The one canonical URL
 ├── styles/
 │   ├── main.css            ← Layout, brand colours, animations
 │   ├── sensor-value.css    ← SVG-based sensor display + heart-rate states
@@ -54,8 +57,12 @@ measure2-kiwrious-com/
 │   ├── unicorn-{wrapper,constants}.js
 │   ├── libelf-integers.js
 │   └── heartrate.js
+├── scripts/
+│   └── og-image.html       ← Source for the share image (render with headless Chrome)
 ├── assets/
 │   ├── all-sensors@2x.png  ← Pre-connection welcome image
+│   ├── icons/              ← Favicons, apple-touch, PWA icons (self-hosted)
+│   ├── social/og-image.png ← 1200×630 share card
 │   └── gif/
 │       ├── humidity.gif
 │       ├── HR_processing.gif

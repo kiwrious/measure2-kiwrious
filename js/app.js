@@ -981,7 +981,7 @@ function wireUi() {
     syncPlayer();
   });
 
-  // Demos: fetch the sample recordings seeded on cdn.kiwrious.com and keep
+  // Demos: fetch the sample recordings seeded on the Kiwrious CDN and keep
   // them in browser storage (skips any already imported).
   els.demoBtn.addEventListener('click', async () => {
     els.demoBtn.disabled = true;

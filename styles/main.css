@@ -84,6 +84,8 @@ a { color: var(--kw-orange); }
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 .topbar__title {
+  /* The page's single h1 — kept at app-bar size, not heading size. */
+  margin: 0;
   font-size: 16px;
   font-weight: 500;
   color: var(--kw-ink);
@@ -229,18 +231,29 @@ a { color: var(--kw-orange); }
    ------------------------------------------------------------ */
 .welcome {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.welcome__start {
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 20px;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 1 420px;
+  min-width: 0;
 }
 .welcome__image {
   max-width: 380px;
-  width: 50%;
-  max-height: 50%;
+  width: 90%;
+  max-height: 46vh;
   object-fit: contain;
   margin-bottom: 20px;
 }
@@ -248,8 +261,58 @@ a { color: var(--kw-orange); }
   font-size: 18px;
   color: var(--kw-ink);
   line-height: 1.8;
-  margin: 0 0 28px;
+  margin: 0;
   white-space: pre-line;
+}
+
+/* Static page description — plain HTML, readable before anything connects
+   and without JavaScript, so both visitors and crawlers get it. */
+.welcome__about {
+  flex: 0 1 520px;
+  min-width: 0;
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--kw-text);
+}
+.welcome__about-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--kw-ink);
+  margin: 0 0 10px;
+}
+.welcome__about p { margin: 0 0 10px; }
+.welcome__about code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  color: var(--kw-ink);
+}
+.welcome__about strong { color: var(--kw-ink); font-weight: 500; }
+.welcome__about-note { color: var(--kw-text-muted); }
+.welcome__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.welcome__links a {
+  font-size: 12.5px;
+  color: var(--kw-text);
+  text-decoration: none;
+  background: var(--kw-surface);
+  border-radius: 999px;
+  padding: 6px 13px;
+  transition: background 0.15s, color 0.15s;
+}
+.welcome__links a:hover { background: var(--kw-surface-hover); color: var(--kw-ink); }
+
+@media (max-width: 1000px) {
+  /* Stacked: start at the top so nothing is clipped when the column is
+     taller than the pane and has to scroll. */
+  .welcome { flex-direction: column; justify-content: flex-start; gap: 20px; }
+  .welcome__start, .welcome__about { flex: 0 0 auto; max-width: 560px; }
+  .welcome__image { max-height: 18vh; margin-bottom: 14px; }
+  .welcome__guide { font-size: 16px; line-height: 1.6; }
 }
 
 /* Buttons
